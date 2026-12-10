@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050914" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ja-stash" />
+  <title>ja-stash - Track your savings</title>
+
+  <!-- Embedded SVG Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%2322d3ee'/><stop offset='100%25' stop-color='%2310b981'/></linearGradient></defs><rect width='100' height='100' rx='24' fill='url(%23g)'/><text x='50' y='68' font-size='54' text-anchor='middle' fill='%23050914' font-family='sans-serif' font-weight='800'>₹</text></svg>" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* =========================================
+       THEME TOKENS: DARK MIRROR (DEFAULT)
+       ========================================= */
+    :root {
+      --bg-base: #040814;
+      --bg-grad-1: rgba(34, 211, 238, 0.22);
+      --bg-grad-2: rgba(16, 185, 129, 0.2);
+      --bg-grad-3: rgba(99, 102, 241, 0.2);
+      --grid-line: rgba(148, 163, 184, 0.06);
+
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.06) 100%);
+      --glass-sub: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #34d399;
+      --accent-2: #22d3ee;
+      --accent-soft: rgba(52, 211, 153, 0.16);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.18);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.16);
+      --target-line: #fbbf24;
+      --input-bg: rgba(15, 23, 42, 0.55);
+      --chart-grid: rgba(148, 163, 184, 0.14);
+      --radius: 20px;
+    }
+
+    /* =========================================
+       THEME TOKENS: CHROME LIGHT MIRROR
+       ========================================= */
+    [data-theme="light"] {
+      --bg-base: #e2e8f0;
+      --bg-grad-1: rgba(56, 189, 248, 0.28);
+      --bg-grad-2: rgba(16, 185, 129, 0.22);
+      --bg-grad-3: rgba(129, 140, 248, 0.24);
+      --grid-line: rgba(15, 23, 42, 0.05);
+
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.42) 55%, rgba(255, 255, 255, 0.65) 100%);
+      --glass-sub: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.36));
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-shadow: 0 12px 32px rgba(15, 23, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 -1px 0 rgba(15, 23, 42, 0.05);
+
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #059669;
+      --accent-2: #0284c7;
+      --accent-soft: rgba(5, 150, 105, 0.14);
+      --blue: #0284c7;
+      --blue-soft: rgba(2, 132, 199, 0.15);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.12);
+      --target-line: #d97706;
+      --input-bg: rgba(255, 255, 255, 0.65);
+      --chart-grid: rgba(15, 23, 42, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 10%, var(--bg-grad-1), transparent 42%),
+        radial-gradient(circle at 88% 18%, var(--bg-grad-2), transparent 40%),
+        radial-gradient(circle at 50% 92%, var(--bg-grad-3), transparent 46%),
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 22px 16px 36px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Futuristic Mirror Glass Card */
+    .card {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--glass-shadow);
+      overflow: hidden;
+    }
+
+    /* Subtle Diagonal Glass Reflection */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 32%, transparent 52%);
+      pointer-events: none;
+    }
+
+    .card > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      background: linear-gradient(90deg, var(--text), var(--accent-2), var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .badge {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      box-shadow: 0 0 14px var(--accent-soft);
+    }
+
+    .badge.visible {
+      display: inline-flex;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .goal-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .goal-input-wrap label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .goal-input-wrap span {
+      font-weight: 700;
+      color: var(--accent-2);
+      font-size: 0.94rem;
+    }
+
+    .goal-input-wrap input {
+      width: 96px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.96rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .icon-btn {
+      background: var(--glass-sub);
+      border: 1px solid var(--glass-border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+      transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 16px var(--blue-soft);
+      transform: translateY(-1px);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .stat {
+      background: var(--glass-sub);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .stat-label {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.38rem;
+      font-weight: 800;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-value.accent {
+      color: var(--accent);
+      text-shadow: 0 0 18px var(--accent-soft);
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 11px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-2), var(--accent));
+      border-radius: 999px;
+      box-shadow: 0 0 16px var(--accent-soft);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Entry Form */
+    .entry-bar {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 145px;
+    }
+
+    .field label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .field input {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field input:focus {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 0 3px var(--blue-soft);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      color: #041019;
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 6px 20px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 26px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .btn-secondary {
+      background: var(--glass-sub);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent-2);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(251, 113, 133, 0.28);
+    }
+
+    .btn-danger:hover {
+      border-color: var(--danger);
+    }
+
+    .btn-danger.confirming {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    /* Charts */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .chart-card h2 {
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .chart-box {
+      position: relative;
+      height: 265px;
+      width: 100%;
+    }
+
+    /* Logged Months Strip */
+    .pills-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pills-header h2 {
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .pills-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--glass-sub);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 7px 11px 7px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition: border-color 0.18s ease, transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .pill:hover,
+    .pill.active {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 16px var(--blue-soft), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .pill-month {
+      font-weight: 700;
+    }
+
+    .pill-amount {
+      color: var(--accent);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-count {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--input-bg);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .pill-del {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 3px;
+      border-radius: 50%;
+    }
+
+    .pill-del:hover {
+      color: var(--danger);
+    }
+
+    /* Month Breakdown Drawer */
+    .month-detail {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--glass-border);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .month-detail.visible {
+      display: flex;
+    }
+
+    .detail-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .detail-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent-2);
+    }
+
+    .entry-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .entry-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--input-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .entry-chip button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .entry-chip button:hover {
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.78rem;
+      border-radius: 9px;
+    }
+
+    .empty-msg {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    /* Footer with Pulsing Glowing Heart */
+    .footer {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.86rem;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 8px 0 4px;
+    }
+
+    .heart-icon {
+      display: inline-flex;
+      align-items: center;
+      color: #f43f5e;
+      filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.55));
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 600px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+      .stat {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .stat-value {
+        font-size: 1.18rem;
+        margin-top: 0;
+      }
+      .chart-box {
+        height: 230px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 1. Header & Stats -->
+    <section class="card">
+      <div class="header">
+        <div class="title-group">
+          <h1>ja-stash - Track your savings</h1>
+          <span id="goalBadge" class="badge">✓ Goal Reached</span>
+        </div>
+        <div class="header-actions">
+          <div class="goal-input-wrap">
+            <label for="goalInput">Target</label>
+            <span>₹</span>
+            <input id="goalInput" type="number" min="1" step="100" value="15000" aria-label="Desired savings goal amount" />
+          </div>
+          <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle theme">☀️ Light</button>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <div class="stat-label">Total Saved</div>
+          <div id="totalSaved" class="stat-value accent">₹0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Remaining</div>
+          <div id="remainingAmount" class="stat-value">₹15,000</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Completed</div>
+          <div id="percentComplete" class="stat-value">0%</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Monthly Contribution Input -->
+    <section class="card">
+      <form id="entryForm" class="entry-bar">
+        <div class="field">
+          <label for="monthInput">Month</label>
+          <input id="monthInput" type="month" required />
+        </div>
+        <div class="field">
+          <label for="amountInput">Add Contribution (₹)</label>
+          <input id="amountInput" type="number" min="1" step="1" placeholder="e.g. 1500" required />
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" type="submit">+ Add</button>
+          <button id="clearMonthBtn" class="btn btn-secondary" type="button">Clear Month</button>
+          <button id="demoBtn" class="btn btn-secondary" type="button">Demo Data</button>
+          <button id="clearBtn" class="btn btn-danger" type="button">Clear All</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. Graphs -->
+    <section class="charts-grid">
+      <div class="card chart-card">
+        <h2>Monthly Contributions</h2>
+        <div class="chart-box">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <h2>Cumulative Savings vs. Target</h2>
+        <div class="chart-box">
+          <canvas id="cumulativeChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Logged Months Strip & Breakdown Drawer -->
+    <section class="card">
+      <div class="pills-header">
+        <h2>Logged Months</h2>
+        <span class="pills-hint">Tap a month to view entries or clear it</span>
+      </div>
+      <div id="pillsContainer" class="pills"></div>
+      <div id="monthDetail" class="month-detail">
+        <div class="detail-top">
+          <span id="detailTitle" class="detail-title"></span>
+          <button id="detailClearBtn" class="btn btn-danger btn-sm" type="button">Clear This Month</button>
+        </div>
+        <div id="entryChips" class="entry-chips"></div>
+      </div>
+    </section>
+
+    <!-- 5. Footer -->
+    <footer class="footer">
+      <span>Created with</span>
+      <span class="heart-icon" aria-label="love">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </span>
+      <span>by Jaga</span>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * ja-stash - Track your savings
+     * Supports multiple contributions per month, single-month clearing,
+     * editable target goal, Chart.js visualizations, and localStorage persistence.
+     */
+    (function () {
+      const STORAGE_KEY = "savings_goal_tracker_v2";
+      const THEME_KEY = "savings_goal_theme_v3";
+      const DEFAULT_GOAL = 15000;
+
+      // Safe localStorage wrapper with in-memory fallback
+      let memoryStore = {};
+      const storage = {
+        get(key) {
+          try {
+            return localStorage.getItem(key);
+          } catch {
+            return memoryStore[key] ?? null;
+          }
+        },
+        set(key, value) {
+          try {
+            localStorage.setItem(key, value);
+          } catch {
+            memoryStore[key] = value;
+          }
+        }
+      };
+
+      let state = {
+        goal: DEFAULT_GOAL,
+        entries: {} // { "YYYY-MM": [number, number, ...] }
+      };
+
+      let selectedMonth = null;
+
+      // DOM References
+      const els = {
+        goalInput: document.getElementById("goalInput"),
+        goalBadge: document.getElementById("goalBadge"),
+        themeToggle: document.getElementById("themeToggle"),
+        totalSaved: document.getElementById("totalSaved"),
+        remainingAmount: document.getElementById("remainingAmount"),
+        percentComplete: document.getElementById("percentComplete"),
+        progressFill: document.getElementById("progressFill"),
+        entryForm: document.getElementById("entryForm"),
+        monthInput: document.getElementById("monthInput"),
+        amountInput: document.getElementById("amountInput"),
+        clearMonthBtn: document.getElementById("clearMonthBtn"),
+        demoBtn: document.getElementById("demoBtn"),
+        clearBtn: document.getElementById("clearBtn"),
+        pillsContainer: document.getElementById("pillsContainer"),
+        monthDetail: document.getElementById("monthDetail"),
+        detailTitle: document.getElementById("detailTitle"),
+        detailClearBtn: document.getElementById("detailClearBtn"),
+        entryChips: document.getElementById("entryChips"),
+        monthlyCanvas: document.getElementById("monthlyChart"),
+        cumulativeCanvas: document.getElementById("cumulativeChart")
+      };
+
+      let monthlyChart = null;
+      let cumulativeChart = null;
+      let clearConfirmTimer = null;
+
+      // Format numbers in Indian Rupee format (₹15,000)
+      function formatINR(num) {
+        return "₹" + Math.round(num).toLocaleString("en-IN");
+      }
+
+      // Format YYYY-MM to short label (e.g., Dec 26)
+      function formatMonthLabel(ym) {
+        const [year, month] = ym.split("-").map(Number);
+        const date = new Date(year, month - 1, 1);
+        return date.toLocaleDateString("en-IN", { month: "short", year: "2-digit" });
+      }
+
+      function getCurrentMonth() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, "0");
+        return `${y}-${m}`;
+      }
+
+      function getMonthTotal(ym) {
+        const list = state.entries[ym];
+        if (!Array.isArray(list)) return 0;
+        return list.reduce((sum, v) => sum + Number(v || 0), 0);
+      }
+
+      // Migrate single-number entries to array format if needed
+      function normalizeEntries(rawEntries) {
+        const normalized = {};
+        if (!rawEntries || typeof rawEntries !== "object") return normalized;
+        Object.keys(rawEntries).forEach((ym) => {
+          const val = rawEntries[ym];
+          if (Array.isArray(val)) {
+            const cleaned = val.map(Number).filter((n) => !isNaN(n) && n > 0);
+            if (cleaned.length > 0) normalized[ym] = cleaned;
+          } else {
+            const num = Number(val);
+            if (!isNaN(num) && num > 0) normalized[ym] = [num];
+          }
+        });
+        return normalized;
+      }
+
+      function loadState() {
+        const raw = storage.get(STORAGE_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              const parsedGoal = Number(parsed.goal);
+              state.goal = parsedGoal > 0 ? parsedGoal : DEFAULT_GOAL;
+              state.entries = normalizeEntries(parsed.entries);
+            }
+          } catch {
+            state = { goal: DEFAULT_GOAL, entries: {} };
+          }
+        }
+        els.goalInput.value = state.goal;
+        els.monthInput.value = getCurrentMonth();
+      }
+
+      function saveState() {
+        storage.set(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        els.themeToggle.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+        storage.set(THEME_KEY, theme);
+        renderCharts();
+      }
+
+      function initTheme() {
+        const saved = storage.get(THEME_KEY);
+        const theme = saved || "dark";
+        document.documentElement.setAttribute("data-theme", theme);
+        els.themeToggle.textContent = theme === "dark" ? "☀️ Light" : "🌙 Dark";
+      }
+
+      function getThemeColors() {
+        const styles = getComputedStyle(document.documentElement);
+        return {
+          text: styles.getPropertyValue("--muted").trim(),
+          grid: styles.getPropertyValue("--chart-grid").trim(),
+          accent: styles.getPropertyValue("--accent").trim(),
+          accent2: styles.getPropertyValue("--accent-2").trim(),
+          blue: styles.getPropertyValue("--blue").trim(),
+          blueSoft: styles.getPropertyValue("--blue-soft").trim(),
+          target: styles.getPropertyValue("--target-line").trim()
+        };
+      }
+
+      function renderStats() {
+        const months = Object.keys(state.entries);
+        const total = months.reduce((sum, ym) => sum + getMonthTotal(ym), 0);
+        const goal = Math.max(1, Number(state.goal) || DEFAULT_GOAL);
+        const remaining = Math.max(0, goal - total);
+        const pct = Math.min(100, (total / goal) * 100);
+        const rawPct = (total / goal) * 100;
+
+        els.totalSaved.textContent = formatINR(total);
+        els.remainingAmount.textContent = formatINR(remaining);
+        els.percentComplete.textContent = `${rawPct.toFixed(1).replace(/\.0$/, "")}%`;
+        els.progressFill.style.width = `${pct}%`;
+
+        if (total >= goal) {
+          els.goalBadge.classList.add("visible");
+        } else {
+          els.goalBadge.classList.remove("visible");
+        }
+      }
+
+      function renderMonthDetail() {
+        if (!selectedMonth || !state.entries[selectedMonth] || state.entries[selectedMonth].length === 0) {
+          selectedMonth = null;
+          els.monthDetail.classList.remove("visible");
+          els.entryChips.innerHTML = "";
+          return;
+        }
+
+        const list = state.entries[selectedMonth];
+        const total = getMonthTotal(selectedMonth);
+        els.detailTitle.textContent = `${formatMonthLabel(selectedMonth)} — ${list.length} ${list.length === 1 ? "entry" : "entries"} (Total: ${formatINR(total)})`;
+        els.entryChips.innerHTML = "";
+
+        list.forEach((amt, idx) => {
+          const chip = document.createElement("div");
+          chip.className = "entry-chip";
+
+          const val = document.createElement("span");
+          val.textContent = `+${formatINR(amt)}`;
+
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.textContent = "×";
+          rm.title = "Remove this addition";
+          rm.addEventListener("click", () => {
+            state.entries[selectedMonth].splice(idx, 1);
+            if (state.entries[selectedMonth].length === 0) {
+              delete state.entries[selectedMonth];
+              selectedMonth = null;
+            }
+            saveState();
+            renderAll();
+          });
+
+          chip.append(val, rm);
+          els.entryChips.appendChild(chip);
+        });
+
+        els.monthDetail.classList.add("visible");
+      }
+
+      function renderPills() {
+        const months = Object.keys(state.entries).sort();
+        els.pillsContainer.innerHTML = "";
+
+        if (months.length === 0) {
+          const empty = document.createElement("span");
+          empty.className = "empty-msg";
+          empty.textContent = "No months logged yet. Add a contribution above or load Demo Data.";
+          els.pillsContainer.appendChild(empty);
+          renderMonthDetail();
+          return;
+        }
+
+        months.forEach((ym) => {
+          const list = state.entries[ym];
+          const total = getMonthTotal(ym);
+
+          const pill = document.createElement("div");
+          pill.className = "pill" + (selectedMonth === ym ? " active" : "");
+          pill.title = "Click to inspect or add to this month";
+
+          const label = document.createElement("span");
+          label.className = "pill-month";
+          label.textContent = formatMonthLabel(ym);
+
+          const amt = document.createElement("span");
+          amt.className = "pill-amount";
+          amt.textContent = formatINR(total);
+
+          const count = document.createElement("span");
+          count.className = "pill-count";
+          count.textContent = `${list.length}×`;
+          count.title = `${list.length} contributions in this month`;
+
+          const del = document.createElement("button");
+          del.className = "pill-del";
+          del.type = "button";
+          del.textContent = "×";
+          del.title = `Clear all entries for ${formatMonthLabel(ym)}`;
+          del.addEventListener("click", (e) => {
+            e.stopPropagation();
+            delete state.entries[ym];
+            if (selectedMonth === ym) selectedMonth = null;
+            saveState();
+            renderAll();
+          });
+
+          pill.addEventListener("click", () => {
+            selectedMonth = selectedMonth === ym ? null : ym;
+            els.monthInput.value = ym;
+            renderPills();
+          });
+
+          pill.append(label, amt, count, del);
+          els.pillsContainer.appendChild(pill);
+        });
+
+        renderMonthDetail();
+      }
+
+      function renderCharts() {
+        if (typeof Chart === "undefined") return;
+
+        const months = Object.keys(state.entries).sort();
+        const labels = months.map(formatMonthLabel);
+        const monthlyData = months.map((m) => getMonthTotal(m));
+
+        let running = 0;
+        const cumulativeData = monthlyData.map((v) => {
+          running += v;
+          return running;
+        });
+
+        const goal = Math.max(1, Number(state.goal) || DEFAULT_GOAL);
+        const targetData = months.map(() => goal);
+        const colors = getThemeColors();
+
+        const commonOptions = {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${formatINR(ctx.parsed.y)}`
+              }
+            },
+            legend: {
+              labels: { color: colors.text, boxWidth: 12, usePointStyle: true }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: colors.text },
+              grid: { display: false }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: {
+                color: colors.text,
+                callback: (val) => "₹" + Number(val).toLocaleString("en-IN")
+              },
+              grid: { color: colors.grid }
+            }
+          }
+        };
+
+        const mCtx = els.monthlyCanvas.getContext("2d");
+        const barGrad = mCtx.createLinearGradient(0, 0, 0, 260);
+        barGrad.addColorStop(0, colors.accent2);
+        barGrad.addColorStop(1, colors.accent);
+
+        if (monthlyChart) monthlyChart.destroy();
+        monthlyChart = new Chart(els.monthlyCanvas, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "Monthly Total",
+                data: monthlyData,
+                backgroundColor: barGrad,
+                borderRadius: 8,
+                maxBarThickness: 42
+              }
+            ]
+          },
+          options: {
+            ...commonOptions,
+            plugins: {
+              ...commonOptions.plugins,
+              legend: { display: false }
+            }
+          }
+        });
+
+        if (cumulativeChart) cumulativeChart.destroy();
+        cumulativeChart = new Chart(els.cumulativeCanvas, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "Cumulative Saved",
+                data: cumulativeData,
+                borderColor: colors.blue,
+                backgroundColor: colors.blueSoft,
+                fill: true,
+                tension: 0.3,
+                pointRadius: 4,
+                pointHoverRadius: 6
+              },
+              {
+                label: `Target (${formatINR(goal)})`,
+                data: targetData,
+                borderColor: colors.target,
+                borderDash: [6, 6],
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false
+              }
+            ]
+          },
+          options: {
+            ...commonOptions,
+            scales: {
+              ...commonOptions.scales,
+              y: {
+                ...commonOptions.scales.y,
+                suggestedMax: Math.max(goal * 1.1, ...cumulativeData, 1000)
+              }
+            }
+          }
+        });
+      }
+
+      function renderAll() {
+        renderStats();
+        renderPills();
+        renderCharts();
+      }
+
+      // Event Listeners
+      els.goalInput.addEventListener("input", () => {
+        const val = Number(els.goalInput.value);
+        if (val > 0) {
+          state.goal = val;
+          saveState();
+          renderStats();
+          renderCharts();
+        }
+      });
+
+      els.goalInput.addEventListener("blur", () => {
+        const val = Number(els.goalInput.value);
+        if (!val || val <= 0) {
+          state.goal = DEFAULT_GOAL;
+          els.goalInput.value = DEFAULT_GOAL;
+          saveState();
+          renderStats();
+          renderCharts();
+        }
+      });
+
+      els.entryForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const ym = els.monthInput.value;
+        const amount = Number(els.amountInput.value);
+        if (!ym || isNaN(amount) || amount <= 0) return;
+
+        if (!Array.isArray(state.entries[ym])) {
+          state.entries[ym] = [];
+        }
+        state.entries[ym].push(amount);
+        selectedMonth = ym;
+        saveState();
+        els.amountInput.value = "";
+        els.amountInput.focus();
+        renderAll();
+      });
+
+      els.clearMonthBtn.addEventListener("click", () => {
+        const ym = els.monthInput.value;
+        if (!ym || !state.entries[ym]) return;
+        delete state.entries[ym];
+        if (selectedMonth === ym) selectedMonth = null;
+        saveState();
+        renderAll();
+      });
+
+      els.detailClearBtn.addEventListener("click", () => {
+        if (!selectedMonth) return;
+        delete state.entries[selectedMonth];
+        selectedMonth = null;
+        saveState();
+        renderAll();
+      });
+
+      els.demoBtn.addEventListener("click", () => {
+        const now = new Date();
+        const demoData = [
+          [1000, 1000],
+          [1500, 1000],
+          [1800],
+          [2000, 1200],
+          [1200, 1500],
+          [1300, 1500]
+        ];
+        const demoEntries = {};
+        for (let i = demoData.length - 1; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+          demoEntries[ym] = demoData[demoData.length - 1 - i];
+        }
+        state.entries = demoEntries;
+        selectedMonth = getCurrentMonth();
+        saveState();
+        renderAll();
+      });
+
+      els.clearBtn.addEventListener("click", () => {
+        if (!els.clearBtn.classList.contains("confirming")) {
+          els.clearBtn.classList.add("confirming");
+          els.clearBtn.textContent = "Confirm Clear?";
+          clearConfirmTimer = setTimeout(() => {
+            els.clearBtn.classList.remove("confirming");
+            els.clearBtn.textContent = "Clear All";
+          }, 3000);
+          return;
+        }
+        clearTimeout(clearConfirmTimer);
+        els.clearBtn.classList.remove("confirming");
+        els.clearBtn.textContent = "Clear All";
+        state.entries = {};
+        selectedMonth = null;
+        saveState();
+        renderAll();
+      });
+
+      els.themeToggle.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        applyTheme(current === "dark" ? "light" : "dark");
+      });
+
+      // Initialize App
+      initTheme();
+      loadState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
